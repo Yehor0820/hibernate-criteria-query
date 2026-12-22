@@ -46,18 +46,13 @@ public class PhoneDaoImpl extends AbstractDao implements PhoneDao {
             CriteriaQuery<Phone> query = cb.createQuery(Phone.class);
             Root<Phone> root = query.from(Phone.class);
 
-            List<Predicate> parameter = new ArrayList<>();
-            for (String field : new String[]{"countryManufactured", "maker", "color"}) {
-                if (params.containsKey(field)) {
-                    CriteriaBuilder.In<String> in = cb.in(root.get(field));
-                    for (String value : params.get(field)) {
-                        in.value(value);
-                    }
-                    parameter.add(in);
-                }
+            List<Predicate> predicates = new ArrayList<>();
+            for (Map.Entry<String, String[]> entry : params.entrySet()) {
+                predicates.add(root.get(entry.getKey())
+                        .in((Object[]) entry.getValue()));
             }
 
-            query.where(parameter.toArray(new Predicate[0]));
+            query.where(predicates.toArray(new Predicate[0]));
             return session.createQuery(query).getResultList();
         } catch (Exception e) {
             throw new RuntimeException("Can't find this", e);
